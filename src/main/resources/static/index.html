@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>SAP UI5 + Spring Boot Calculator</title>
+    
+    <script id="sap-ui-bootstrap"
+            src="https://ui5.sap.com/resources/sap-ui-core.js"
+            data-sap-ui-theme="sap_horizon"
+            data-sap-ui-libs="sap.m"
+            data-sap-ui-compatVersion="edge">
+    </script>
+
+    <script>
+    sap.ui.getCore().attachInit(function () {
+        try {
+            var sXmlView = document.getElementById("myView").innerHTML;
+            sap.ui.xmlview({
+                viewContent: sXmlView
+            }).placeAt("content");
+        } catch (e) {
+            console.error("View Rendering Error:", e);
+        }
+    });
+
+    // FIX: Register the module path so UI5 doesn't look for external files
+    sap.ui.loader.config({
+        paths: { "my/controller": "." }
+    });
+
+    sap.ui.define([
+        "sap/ui/core/mvc/Controller",
+        "sap/m/MessageToast"
+    ], function (Controller, MessageToast) {
+        "use strict";
+
+        return Controller.extend("my.controller.Main", {
+            onCalculate: function () {
+                const n1 = this.byId("inputNum1").getValue();
+                const n2 = this.byId("inputNum2").getValue();
+                const oResultStatus = this.byId("txtResult");
+
+                if(!n1 || !n2) {
+                    oResultStatus.setText("Missing numbers!").setState("Error");
+                    return;
+                }
+
+                fetch(`/api/sum?n1=${n1}&n2=${n2}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        oResultStatus.setText(`Total is: ${data.result}`).setState("Success");
+                        MessageToast.show("Calculation successful!");
+                    })
+                    .catch(err => {
+                        oResultStatus.setText("Server Connection Error").setState("Error");
+                    });
+            },
+
+            onReset: function () {
+                this.byId("inputNum1").setValue("");
+                this.byId("inputNum2").setValue("");
+                this.byId("txtResult").setText("Waiting for input...").setState("None");
+                MessageToast.show("Fields cleared");
+            }
+        });
+    });
+</script>
+
+    <script id="myView" type="ui5/xmlview">
+    <mvc:View controllerName="my.controller.Main"
+        xmlns="sap.m"
+        xmlns:mvc="sap.ui.core.mvc"
+        displayBlock="true">
+        <App>
+            <Page title="UI5 + Spring Boot Challenge">
+                <content>
+                    <VBox alignItems="Center" justifyContent="Center" class="sapUiMediumMargin">
+                        
+                        <Panel headerText="Calculator" width="400px" class="sapUiResponsiveMargin sapUiCard">
+                            <content>
+                                <VBox>
+                                    <Label text="Enter values to sum:" design="Bold" class="sapUiSmallMarginBottom" />
+                                    
+                                    <Input id="inputNum1" type="Number" placeholder="First Number" class="sapUiSmallMarginBottom" />
+                                    <Input id="inputNum2" type="Number" placeholder="Second Number" class="sapUiMediumMarginBottom" />
+
+                                    <HBox justifyContent="Center">
+                                        <Button text="Calculate Sum" type="Emphasized" 
+                                                icon="sap-icon://add" press=".onCalculate" width="165px" class="sapUiTinyMarginEnd"/>
+                                                
+                                        <Button text="Reset" type="Default" 
+                                                icon="sap-icon://refresh" press=".onReset" width="165px"/>
+                                    </HBox>
+                                    
+                                    <HBox class="sapUiMediumMarginTop" alignItems="Center">
+                                        <Text text="Status: " class="sapUiTinyMarginEnd"/>
+                                        <ObjectStatus id="txtResult" text="Waiting for input..." state="None" />
+                                    </HBox>
+                                </VBox>
+                            </content>
+                        </Panel>
+
+                    </VBox>
+                </content>
+            </Page>
+        </App>
+    </mvc:View>
+</script>
+</head>
+<body class="sapUiBody" id="content">
+    </body>
+</html>
